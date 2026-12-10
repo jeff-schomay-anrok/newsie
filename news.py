@@ -51,7 +51,8 @@ CREATE TABLE IF NOT EXISTS stories(
   published TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS swipes(
   story_id INTEGER PRIMARY KEY REFERENCES stories(id),
-  direction TEXT CHECK(direction IN ('right','left')), reason TEXT, swiped_at TEXT);
+  -- 'skip' = dismissed without rating: neutral, never used as a preference signal
+  direction TEXT CHECK(direction IN ('right','left','skip')), reason TEXT, swiped_at TEXT);
 CREATE TABLE IF NOT EXISTS profile(
   id INTEGER PRIMARY KEY, created_at TEXT, author TEXT, text TEXT, swipes_seen INTEGER);
 """
@@ -67,7 +68,19 @@ def db():
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys=ON")
     con.executescript(SCHEMA)
+    migrate(con)
     return con
+
+
+def migrate(con):
+    sql = con.execute("SELECT sql FROM sqlite_master WHERE name='swipes'").fetchone()[0]
+    if "'skip'" not in sql:  # v1 schema only allowed right/left
+        con.executescript("""
+          ALTER TABLE swipes RENAME TO swipes_v1;
+          CREATE TABLE swipes(story_id INTEGER PRIMARY KEY REFERENCES stories(id),
+            direction TEXT CHECK(direction IN ('right','left','skip')), reason TEXT, swiped_at TEXT);
+          INSERT INTO swipes SELECT * FROM swipes_v1;
+          DROP TABLE swipes_v1;""")
 
 
 # ---------- normalization / dedupe ----------
@@ -303,13 +316,20 @@ def source_stats(con):
 def calibration(con):
     rows = con.execute("""
       SELECT s.pick_type, count(*) n, sum(w.direction='right') rights, avg(s.confidence) avg_conf
-      FROM stories s JOIN swipes w ON w.story_id=s.id GROUP BY s.pick_type""").fetchall()
+      FROM stories s JOIN swipes w ON w.story_id=s.id WHERE w.direction != 'skip'
+      GROUP BY s.pick_type""").fetchall()
     out = {r["pick_type"]: {"swiped": r["n"], "rights": r["rights"],
                             "hit_rate": round(r["rights"] / r["n"], 2) if r["n"] else None,
                             "avg_predicted": round(r["avg_conf"] or 0, 2)} for r in rows}
+    # Skips are reported for information only; they are not part of the hit rate.
+    for r in con.execute("""SELECT s.pick_type, count(*) n FROM stories s JOIN swipes w ON w.story_id=s.id
+                            WHERE w.direction='skip' GROUP BY s.pick_type"""):
+        out.setdefault(r["pick_type"], {"swiped": 0, "rights": 0, "hit_rate": None, "avg_predicted": None})
+        out[r["pick_type"]]["skipped"] = r["n"]
     buckets = con.execute("""
       SELECT CAST(min(s.confidence*5, 4) AS INT) b, count(*) n, sum(w.direction='right') rights
-      FROM stories s JOIN swipes w ON w.story_id=s.id WHERE s.confidence IS NOT NULL GROUP BY b ORDER BY b""")
+      FROM stories s JOIN swipes w ON w.story_id=s.id
+      WHERE s.confidence IS NOT NULL AND w.direction != 'skip' GROUP BY b ORDER BY b""")
     out["by_confidence"] = [{"range": "%.1f-%.1f" % (r["b"] / 5, (r["b"] + 1) / 5), "swiped": r["n"],
                              "hit_rate": round(r["rights"] / r["n"], 2)} for r in buckets]
     return out
@@ -319,8 +339,10 @@ def context(con):
     prof = con.execute("SELECT * FROM profile ORDER BY id DESC LIMIT 1").fetchone()
     swipes = con.execute("""
       SELECT s.headline, s.topic, s.source, s.pick_type, s.confidence, w.direction, w.reason, w.swiped_at
-      FROM swipes w JOIN stories s ON s.id=w.story_id ORDER BY w.swiped_at DESC LIMIT 80""").fetchall()
-    total = con.execute("SELECT count(*) FROM swipes").fetchone()[0]
+      FROM swipes w JOIN stories s ON s.id=w.story_id WHERE w.direction != 'skip'
+      ORDER BY w.swiped_at DESC LIMIT 80""").fetchall()
+    total = con.execute("SELECT count(*) FROM swipes WHERE direction != 'skip'").fetchone()[0]
+    skipped = con.execute("SELECT count(*) FROM swipes WHERE direction = 'skip'").fetchone()[0]
     since_profile = total - (prof["swipes_seen"] if prof else 0)
     unswiped = con.execute(
         "SELECT count(*) FROM stories WHERE id NOT IN (SELECT story_id FROM swipes)").fetchone()[0]
@@ -333,6 +355,9 @@ def context(con):
     return {
         "profile": dict(prof) if prof else None,
         "total_swipes": total,
+        "skipped_without_rating": skipped,
+        "skip_note": "Skips are cards the reader dismissed without rating. They are neutral: never treat them "
+                     "as likes or dislikes, and leave them out of the profile, calibration and source curation.",
         "swipes_since_profile_update": since_profile,
         "unswiped_backlog": unswiped,
         "recent_swipes": [dict(r) for r in swipes],
@@ -401,7 +426,7 @@ def cmd_profile_set(args):
     if not text:
         raise SystemExit("empty profile")
     con = db()
-    total = con.execute("SELECT count(*) FROM swipes").fetchone()[0]
+    total = con.execute("SELECT count(*) FROM swipes WHERE direction != 'skip'").fetchone()[0]
     con.execute("INSERT INTO profile(created_at,author,text,swipes_seen) VALUES(?,?,?,?)",
                 (now(), author, text, total))
     con.commit()

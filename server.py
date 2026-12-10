@@ -59,7 +59,8 @@ class Handler(BaseHTTPRequestHandler):
                 "calibration": news.calibration(con), "sources": news.source_stats(con),
                 "profile": dict(prof) if prof else None, "runs": [dict(r) for r in runs],
                 "totals": dict(con.execute(
-                    "SELECT (SELECT count(*) FROM stories) stories, (SELECT count(*) FROM swipes) swipes, "
+                    "SELECT (SELECT count(*) FROM stories) stories, (SELECT count(*) FROM swipes WHERE direction != 'skip') swipes, "
+                    "(SELECT count(*) FROM swipes WHERE direction = 'skip') skipped, "
                     "(SELECT count(*) FROM swipes WHERE direction='right') rights").fetchone())})
         self.send(404, {"error": "not found"})
 
@@ -67,8 +68,8 @@ class Handler(BaseHTTPRequestHandler):
         con = news.db()
         b = self.body()
         if self.path == "/api/swipe":
-            if b.get("direction") not in ("right", "left"):
-                return self.send(400, {"error": "direction must be right or left"})
+            if b.get("direction") not in ("right", "left", "skip"):
+                return self.send(400, {"error": "direction must be right, left or skip"})
             con.execute("""INSERT INTO swipes(story_id,direction,reason,swiped_at) VALUES(?,?,?,?)
                            ON CONFLICT(story_id) DO UPDATE SET direction=excluded.direction,
                            reason=coalesce(excluded.reason, swipes.reason), swiped_at=excluded.swiped_at""",
@@ -88,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
             text = (b.get("text") or "").strip()
             if not text:
                 return self.send(400, {"error": "empty"})
-            total = con.execute("SELECT count(*) FROM swipes").fetchone()[0]
+            total = con.execute("SELECT count(*) FROM swipes WHERE direction != 'skip'").fetchone()[0]
             con.execute("INSERT INTO profile(created_at,author,text,swipes_seen) VALUES(?,?,?,?)",
                         (news.now(), "user", text, total))
             con.commit()

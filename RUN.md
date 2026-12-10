@@ -21,6 +21,9 @@ never edit `data/news.db` directly.
 The stored **taste profile** (from `context`) refines or overrides this baseline. Lines the reader
 wrote themselves (`author: user`) take priority over anything inferred.
 
+Cards the reader **skipped** (dismissed without rating) are neutral. Don't treat them as likes or
+dislikes; they are already left out of `recent_swipes`, the calibration and the source stats.
+
 ## Steps
 
 1. **Gather feed candidates**

@@ -47,6 +47,8 @@
   .controls button { width: 58px; height: 58px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel);
     color: var(--text); font-size: 22px; cursor: pointer; }
   .controls .no { color: var(--left); } .controls .yes { color: var(--right); } .controls .undo { width: 44px; height: 44px; margin-top: 7px; font-size: 17px; color: var(--muted); }
+  .controls .skip { width: auto; height: 44px; margin-top: 7px; padding: 0 18px; border-radius: 999px; font-size: 14px; color: var(--muted); }
+  .controls .skip:hover { color: var(--text); }
   .hint { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 10px; }
   .empty { text-align: center; color: var(--muted); padding-top: 140px; }
 
@@ -66,7 +68,9 @@
 
   /* history + insights */
   .item { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: start; }
-  .dir { font-size: 16px; } .dir.right { color: var(--right); } .dir.left { color: var(--left); }
+  .dir { font-size: 16px; } .dir.right { color: var(--right); } .dir.left { color: var(--left); } .dir.skip { color: var(--muted); }
+  .rate { display: flex; gap: 4px; } .rate button { width: 30px; height: 28px; border-radius: 7px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+  .rate button.on.right { color: var(--right); border-color: var(--right); } .rate button.on.left { color: var(--left); border-color: var(--left); } .rate button.on.skip { color: var(--text); border-color: var(--muted); }
   .item .t { font-weight: 600; text-decoration: none; } .item .t:hover { text-decoration: underline; }
   .meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .item input { width: 100%; margin-top: 6px; background: transparent; border: 1px dashed var(--line); color: var(--text); border-radius: 6px; padding: 5px 8px; font: inherit; font-size: 13.5px; }
@@ -97,11 +101,12 @@
   <section class="view on" id="deck">
     <div id="stack"></div>
     <div class="controls" id="controls">
-      <button class="no" title="Not interesting (←)" onclick="swipe('left')">✕</button>
       <button class="undo" title="Undo (U)" onclick="undo()">↶</button>
+      <button class="no" title="Not interesting (←)" onclick="swipe('left')">✕</button>
+      <button class="skip" title="Skip without rating: doesn't affect picks (↓)" onclick="swipe('skip')">Skip</button>
       <button class="yes" title="Interesting (→)" onclick="swipe('right')">♥</button>
     </div>
-    <div class="hint">Drag or use ← / → &nbsp;·&nbsp; after a swipe, type a reason + Enter (or just keep pressing arrows) &nbsp;·&nbsp; Esc then U to undo &nbsp;·&nbsp; O opens the link</div>
+    <div class="hint">← / → to rate, ↓ (or drag up) to skip without rating &nbsp;·&nbsp; after rating, type a reason + Enter or keep pressing arrows &nbsp;·&nbsp; Esc then U to undo &nbsp;·&nbsp; O opens the link</div>
   </section>
   <section class="view" id="history"></section>
   <section class="view" id="insights"></section>
@@ -170,15 +175,16 @@ function render() {
 }
 
 function drag(el) {
-  let x0 = null, dx = 0;
+  let x0 = null, y0 = null, dx = 0, dy = 0;
   el.addEventListener("pointerdown", e => {
     if (e.target.closest("a")) return;
-    x0 = e.clientX; el.setPointerCapture(e.pointerId); el.classList.add("dragging");
+    x0 = e.clientX; y0 = e.clientY; el.setPointerCapture(e.pointerId); el.classList.add("dragging");
   });
   el.addEventListener("pointermove", e => {
     if (x0 === null) return;
-    dx = e.clientX - x0;
-    el.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    dx = e.clientX - x0; dy = Math.min(0, e.clientY - y0);
+    el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
+    el.style.opacity = dy < -40 && Math.abs(dx) < 80 ? Math.max(.4, 1 + dy / 300) : 1;
     $(".stamp.yes", el).style.opacity = Math.max(0, dx / 120);
     $(".stamp.no", el).style.opacity = Math.max(0, -dx / 120);
   });
@@ -186,8 +192,9 @@ function drag(el) {
     if (x0 === null) return;
     x0 = null; el.classList.remove("dragging");
     if (Math.abs(dx) > 110) swipe(dx > 0 ? "right" : "left");
-    else { el.style.transform = ""; el.querySelectorAll(".stamp").forEach(s => s.style.opacity = 0); }
-    dx = 0;
+    else if (dy < -110) swipe("skip");
+    else { el.style.transform = ""; el.style.opacity = 1; el.querySelectorAll(".stamp").forEach(s => s.style.opacity = 0); }
+    dx = 0; dy = 0;
   };
   el.addEventListener("pointerup", end);
   el.addEventListener("pointercancel", end);
@@ -199,14 +206,16 @@ async function swipe(direction) {
   const s = deck[0];
   const el = $(".card.top");
   if (el) {
-    el.style.transform = `translateX(${direction === "right" ? 700 : -700}px) rotate(${direction === "right" ? 25 : -25}deg)`;
+    el.style.transform = direction === "skip" ? "translateY(-520px) scale(.9)"
+      : `translateX(${direction === "right" ? 700 : -700}px) rotate(${direction === "right" ? 25 : -25}deg)`;
     el.style.opacity = 0;
   }
   await api("/api/swipe", {story_id: s.id, direction});
   last.push({story: s, direction});
   deck.shift();
   setTimeout(render, 180);
-  askReason(s, direction);
+  if (direction === "skip") $("#reasonbar").classList.remove("on");
+  else askReason(s, direction);
 }
 
 function askReason(s, direction) {
@@ -243,9 +252,8 @@ async function undo() {
 document.addEventListener("keydown", e => {
   if (e.target.id === "rinput") {
     // With an empty reason box, arrows keep swiping so the keyboard flow stays fast.
-    if (!e.target.value && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-      e.preventDefault(); swipe(e.key === "ArrowRight" ? "right" : "left"); return;
-    }
+    const keyDir = {ArrowRight: "right", ArrowLeft: "left", ArrowDown: "skip"}[e.key];
+    if (!e.target.value && keyDir) { e.preventDefault(); swipe(keyDir); return; }
     if (e.key === "Enter") saveReason();
     if (e.key === "Escape") { $("#rinput").value = ""; saveReason(); }
     return;
@@ -254,6 +262,7 @@ document.addEventListener("keydown", e => {
   if (!$("#deck").classList.contains("on")) return;
   if (e.key === "ArrowRight") swipe("right");
   else if (e.key === "ArrowLeft") swipe("left");
+  else if (e.key === "ArrowDown") { e.preventDefault(); swipe("skip"); }
   else if (e.key.toLowerCase() === "u") undo();
   else if (e.key.toLowerCase() === "o" && deck[0]) window.open(safeUrl(deck[0].url), "_blank", "noopener");
 });
@@ -264,23 +273,22 @@ async function loadHistory() {
   if (!items.length) { el.innerHTML = `<div class="empty">No swipes yet.</div>`; return; }
   el.innerHTML = items.map(s => `
     <div class="item" data-id="${s.id}">
-      <div class="dir ${s.direction}">${s.direction === "right" ? "♥" : "✕"}</div>
+      <div class="dir ${s.direction}">${{right: "♥", left: "✕", skip: "–"}[s.direction]}</div>
       <div>
         <a class="t" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.headline)}</a>
         <div class="meta">${badge(s)}<span>${esc(s.topic)}</span><span>${esc(s.source)}</span><span>${day(s.swiped_at)}</span></div>
-        <input value="${esc(s.reason || "")}" placeholder="add a reason…">
+        ${s.direction === "skip" ? '<div class="meta">skipped, not rated</div>' : `<input value="${esc(s.reason || "")}" placeholder="add a reason…">`}
       </div>
-      <button class="btn ghost flip">flip</button>
+      <div class="rate">${["right", "skip", "left"].map(d => `<button data-d="${d}" class="${d}${s.direction === d ? " on" : ""}" title="${d === "skip" ? "skip (no rating)" : d === "right" ? "interesting" : "not interesting"}">${{right: "♥", left: "✕", skip: "–"}[d]}</button>`).join("")}</div>
     </div>`).join("");
   el.querySelectorAll(".item").forEach(row => {
     const id = +row.dataset.id;
     const inp = $("input", row);
-    inp.addEventListener("change", () => api("/api/reason", {story_id: id, reason: inp.value}));
-    $(".flip", row).onclick = async () => {
-      const dir = $(".dir", row).classList.contains("right") ? "left" : "right";
-      await api("/api/swipe", {story_id: id, direction: dir});
+    if (inp) inp.addEventListener("change", () => api("/api/reason", {story_id: id, reason: inp.value}));
+    row.querySelectorAll(".rate button").forEach(b => b.onclick = async () => {
+      await api("/api/swipe", {story_id: id, direction: b.dataset.d});
       loadHistory();
-    };
+    });
   });
 }
 
@@ -291,7 +299,7 @@ async function loadInsights() {
   const t = d.totals;
   const cal = ["fit", "long_shot"].map(k => {
     const x = c[k] || {};
-    return `<tr><td>${k === "fit" ? "Good fit" : "Long shot"}</td><td class="n">${x.swiped || 0}</td><td class="n">${x.rights || 0}</td>
+    return `<tr><td>${k === "fit" ? "Good fit" : "Long shot"}</td><td class="n">${x.swiped || 0}</td><td class="n">${x.rights || 0}</td><td class="n">${x.skipped || 0}</td>
       <td class="n">${rate(x)}</td><td class="n">${x.avg_predicted != null ? Math.round(x.avg_predicted * 100) + "%" : "–"}</td></tr>`;
   }).join("");
   const buckets = (c.by_confidence || []).map(b => `<tr><td>${b.range}</td><td class="n">${b.swiped}</td><td class="n">${Math.round(b.hit_rate * 100)}%</td></tr>`).join("");
@@ -302,12 +310,14 @@ async function loadInsights() {
   $("#insights").innerHTML = `
     <div class="tiles">
       <div class="tile"><div class="v">${t.stories}</div><div class="k">stories found</div></div>
-      <div class="tile"><div class="v">${t.swipes}</div><div class="k">swiped</div></div>
-      <div class="tile"><div class="v">${t.swipes ? Math.round(100 * t.rights / t.swipes) + "%" : "–"}</div><div class="k">swiped right</div></div>
+      <div class="tile"><div class="v">${t.swipes}</div><div class="k">rated</div></div>
+      <div class="tile"><div class="v">${t.skipped}</div><div class="k">skipped (not counted)</div></div>
+      <div class="tile"><div class="v">${t.swipes ? Math.round(100 * t.rights / t.swipes) + "%" : "–"}</div><div class="k">rated interesting</div></div>
       <div class="tile"><div class="v">${rate(c.fit)} / ${rate(c.long_shot)}</div><div class="k">hit rate: good fit / long shot</div></div>
     </div>
     <h3>How well picks are predicted</h3>
-    <table><tr><th>Pick type</th><th class="n">Swiped</th><th class="n">Right</th><th class="n">Hit rate</th><th class="n">Predicted</th></tr>${cal}</table>
+    <table><tr><th>Pick type</th><th class="n">Rated</th><th class="n">Right</th><th class="n">Skipped</th><th class="n">Hit rate</th><th class="n">Predicted</th></tr>${cal}</table>
+    <div class="sub" style="margin-top:6px">Hit rate counts rated cards only. A rising skip rate means the deck is getting lukewarm, but skips never change picks.</div>
     ${buckets ? `<table style="margin-top:12px"><tr><th>Confidence</th><th class="n">Swiped</th><th class="n">Hit rate</th></tr>${buckets}</table>` : ""}
     <h3>Taste profile <span class="sub">(${d.profile ? "by " + esc(d.profile.author) + ", " + day(d.profile.created_at) : "none yet"})</span></h3>
     <textarea id="prof">${esc(d.profile ? d.profile.text : "")}</textarea>
