@@ -11,16 +11,6 @@
   "category": "community"
  },
  {
-  "name": "r/LocalLLaMA (top/day)",
-  "url": "https://www.reddit.com/r/LocalLLaMA/top/.rss?t=day",
-  "category": "community"
- },
- {
-  "name": "r/MachineLearning (top/day)",
-  "url": "https://www.reddit.com/r/MachineLearning/top/.rss?t=day",
-  "category": "community"
- },
- {
   "name": "TechCrunch AI",
   "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
   "category": "news"
@@ -38,11 +28,6 @@
  {
   "name": "MIT Technology Review AI",
   "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
-  "category": "news"
- },
- {
-  "name": "VentureBeat AI",
-  "url": "https://venturebeat.com/category/ai/feed/",
   "category": "news"
  },
  {
@@ -75,12 +60,6 @@
   "name": "Latent Space",
   "url": "https://latent.space/feed",
   "category": "newsletter"
- },
- {
-  "name": "AINews (smol.ai)",
-  "url": "https://news.smol.ai/rss.xml",
-  "category": "newsletter",
-  "why": "daily aggregator of Twitter/Reddit/Discord"
  },
  {
   "name": "Import AI",
@@ -160,24 +139,9 @@
   "category": "release"
  },
  {
-  "name": "r/aivideo (top/day)",
-  "url": "https://www.reddit.com/r/aivideo/top/.rss?t=day",
-  "category": "genmedia"
- },
- {
-  "name": "r/StableDiffusion (top/day)",
-  "url": "https://www.reddit.com/r/StableDiffusion/top/.rss?t=day",
-  "category": "genmedia"
- },
- {
   "name": "Two Minute Papers (YouTube)",
   "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCbfYPyITQ-7l4upoX8nvctg",
   "category": "genmedia"
- },
- {
-  "name": "80.lv",
-  "url": "https://80.lv/feed",
-  "category": "games"
  },
  {
   "name": "Game Developer",

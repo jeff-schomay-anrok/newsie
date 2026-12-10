@@ -9,6 +9,8 @@ Commands:
   profile-set [--by WHO]    store a new taste-profile version from stdin
   finish RUN_ID [NOTES]     close a run
   stats                     source performance + prediction calibration
+  images [--all]            backfill card images (share image / lead image)
+  hosts                     JSON list of feed hosts (for a sandbox network allowlist)
 """
 import email.utils
 import html
@@ -40,7 +42,7 @@ CREATE TABLE IF NOT EXISTS sources(
   why TEXT, added_at TEXT, last_ok_at TEXT, last_error TEXT);
 CREATE TABLE IF NOT EXISTS candidates(
   id INTEGER PRIMARY KEY, run_id INTEGER, source TEXT, title TEXT, url TEXT,
-  norm_url TEXT, published TEXT, summary TEXT, story_id INTEGER);
+  norm_url TEXT, published TEXT, summary TEXT, story_id INTEGER, image TEXT);
 CREATE INDEX IF NOT EXISTS cand_run ON candidates(run_id);
 CREATE TABLE IF NOT EXISTS stories(
   id INTEGER PRIMARY KEY, run_id INTEGER, rank INTEGER,
@@ -48,7 +50,7 @@ CREATE TABLE IF NOT EXISTS stories(
   source TEXT, also_covered_by TEXT, topic TEXT,
   pick_type TEXT CHECK(pick_type IN ('fit','long_shot')),
   confidence REAL, rationale TEXT, is_major_release INTEGER DEFAULT 0,
-  published TEXT, created_at TEXT);
+  published TEXT, created_at TEXT, image_url TEXT);
 CREATE TABLE IF NOT EXISTS swipes(
   story_id INTEGER PRIMARY KEY REFERENCES stories(id),
   -- 'skip' = dismissed without rating: neutral, never used as a preference signal
@@ -73,6 +75,9 @@ def db():
 
 
 def migrate(con):
+    for table, col in (("stories", "image_url"), ("candidates", "image")):
+        if col not in [r[1] for r in con.execute("PRAGMA table_info(%s)" % table)]:
+            con.execute("ALTER TABLE %s ADD COLUMN %s TEXT" % (table, col))
     sql = con.execute("SELECT sql FROM sqlite_master WHERE name='swipes'").fetchone()[0]
     if "'skip'" not in sql:  # v1 schema only allowed right/left
         con.executescript("""
@@ -155,6 +160,9 @@ def local(tag):
     return tag.rsplit("}", 1)[-1]
 
 
+IMG_TAG = re.compile(r'<img[^>]+src=["\']([^"\']+)', re.I)
+
+
 def parse_feed(raw, summary_limit=300):
     """Parse RSS 2.0 / RSS 1.0 / Atom into [{title,url,published,summary}]."""
     root = ET.fromstring(raw)
@@ -162,9 +170,19 @@ def parse_feed(raw, summary_limit=300):
     for el in root.iter():
         if local(el.tag) not in ("item", "entry"):
             continue
-        f = {"title": "", "url": "", "published": None, "summary": ""}
+        f = {"title": "", "url": "", "published": None, "summary": "", "image": None}
         for c in el:
             t = local(c.tag)
+            if not f["image"]:
+                if t in ("content", "thumbnail") and c.get("url") and (c.get("medium") in (None, "image")) \
+                        and (c.get("type") or "image/").startswith("image"):
+                    f["image"] = c.get("url")
+                elif t == "enclosure" and (c.get("type") or "").startswith("image") and c.get("url"):
+                    f["image"] = c.get("url")
+                elif t in ("description", "summary", "content", "encoded") and c.text:
+                    m = IMG_TAG.search(c.text)
+                    if m:
+                        f["image"] = html.unescape(m.group(1))
             if t == "title":
                 f["title"] = clean(c.text, 300)
             elif t == "link":
@@ -262,8 +280,9 @@ def cmd_gather(args):
             seen.add((nu, name))
             pub = it["published"].isoformat() if it["published"] else None
             cid = con.execute(
-                "INSERT INTO candidates(run_id,source,title,url,norm_url,published,summary) "
-                "VALUES(?,?,?,?,?,?,?)", (run_id, name, it["title"], it["url"], nu, pub, it["summary"])).lastrowid
+                "INSERT INTO candidates(run_id,source,title,url,norm_url,published,summary,image) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (run_id, name, it["title"], it["url"], nu, pub, it["summary"], it.get("image"))).lastrowid
             out.append({"id": cid, "source": name, "title": it["title"], "url": it["url"],
                         "published": pub[:10] if pub else None, "summary": it["summary"],
                         "maybe_seen_before": any(similar(it["title"], h) for h in recent_heads)})
@@ -400,6 +419,11 @@ def cmd_add(args):
              p.get("published"), now())).lastrowid
         recent.append((sid, p["headline"]))
         ids = [int(i) for i in p.get("candidate_ids", [])]
+        feed_imgs = [r[0] for r in con.execute(
+            "SELECT image FROM candidates WHERE image IS NOT NULL AND id IN (%s)" % ",".join("?" * len(ids)), ids)] \
+            if ids else []
+        con.execute("UPDATE stories SET image_url=? WHERE id=?",
+                    (p.get("image") or find_image(p["url"]) or (feed_imgs[0] if feed_imgs else None), sid))
         if ids:
             con.execute("UPDATE candidates SET story_id=? WHERE run_id=? AND id IN (%s)"
                         % ",".join("?" * len(ids)), [sid, run_id] + ids)
@@ -418,6 +442,59 @@ def cmd_add(args):
     con.execute("UPDATE runs SET n_added=n_added+? WHERE id=?", (added, run_id))
     con.commit()
     print(json.dumps({"added": added, "skipped_duplicates": skipped, "new_sources": new_src}))
+
+
+META_IMG = [re.compile(p, re.I) for p in (
+    r'<meta[^>]+(?:property|name)=["\'](?:og:image(?::secure_url)?|og:image:url)["\'][^>]*content=["\']([^"\']+)',
+    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']og:image["\']',
+    r'<meta[^>]+(?:property|name)=["\']twitter:image(?::src)?["\'][^>]*content=["\']([^"\']+)',
+    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']twitter:image["\']',
+    r'<link[^>]+rel=["\']image_src["\'][^>]*href=["\']([^"\']+)')]
+SKIP_IMG = re.compile(r"logo|icon|avatar|sprite|pixel|badge|emoji|\.svg|gravatar|spinner|1x1", re.I)
+
+
+def find_image(url):
+    """Best-effort lead image for a page: share image first, else the first content-sized <img>."""
+    try:
+        page = fetch(url, timeout=12)[:600000].decode("utf-8", errors="replace")
+    except Exception:  # noqa: BLE001 - a missing image is fine
+        return None
+    for rx in META_IMG:
+        m = rx.search(page)
+        if m:
+            return urllib.parse.urljoin(url, html.unescape(m.group(1).strip()))
+    body = page.split("<article", 1)[-1] if "<article" in page else page
+    for m in re.finditer(r'<img[^>]+>', body, re.I):
+        tag = m.group(0)
+        src = re.search(r'(?:data-src|src)=["\']([^"\']+)', tag)
+        width = re.search(r'width=["\']?(\d+)', tag)
+        if src and not src.group(1).startswith("data:") and not SKIP_IMG.search(src.group(1)) \
+                and not (width and int(width.group(1)) < 200):
+            return urllib.parse.urljoin(url, html.unescape(src.group(1)))
+    return None
+
+
+def cmd_images(args):
+    """Backfill missing card images (or all, with --all)."""
+    con = db()
+    where = "" if "--all" in args else "WHERE image_url IS NULL"
+    rows = con.execute("SELECT id, url FROM stories %s" % where).fetchall()
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        found = list(ex.map(lambda r: (r["id"], find_image(r["url"])), rows))
+    for sid, img in found:
+        if img:
+            con.execute("UPDATE stories SET image_url=? WHERE id=?", (img, sid))
+    con.commit()
+    print(json.dumps({"checked": len(rows), "found": sum(1 for _, i in found if i)}))
+
+
+def cmd_hosts(_args):
+    """Hosts the gather step contacts, for a sandbox allowlist."""
+    con = db()
+    load_sources(con)
+    hosts = sorted({urllib.parse.urlsplit(r[0]).netloc for r in
+                    con.execute("SELECT url FROM sources WHERE status != 'dropped'")})
+    print(json.dumps(hosts))
 
 
 def cmd_profile_set(args):
@@ -447,7 +524,8 @@ def cmd_stats(_args):
 
 
 COMMANDS = {"init": cmd_init, "gather": cmd_gather, "context": cmd_context, "add": cmd_add,
-            "profile-set": cmd_profile_set, "finish": cmd_finish, "stats": cmd_stats}
+            "profile-set": cmd_profile_set, "finish": cmd_finish, "stats": cmd_stats,
+            "images": cmd_images, "hosts": cmd_hosts}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:

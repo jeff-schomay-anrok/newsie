@@ -9,7 +9,19 @@ import news
 
 STATIC = Path(__file__).resolve().parent / "static"
 STORY_COLS = """s.id, s.headline, s.description, s.url, s.source, s.also_covered_by, s.topic, s.pick_type,
-  s.confidence, s.rationale, s.is_major_release, s.published, s.created_at, s.run_id"""
+  s.confidence, s.rationale, s.is_major_release, s.published, s.created_at, s.run_id, s.image_url"""
+LUKEWARM_WINDOW, LUKEWARM_MIN, LUKEWARM_SHARE = 15, 8, 0.4
+
+
+def lukewarm(con):
+    """Skip share over the most recent decisions. Display only: never fed to the picking run."""
+    recent = con.execute("""SELECT w.direction, s.pick_type FROM swipes w JOIN stories s ON s.id=w.story_id
+                            ORDER BY w.swiped_at DESC LIMIT ?""", (LUKEWARM_WINDOW,)).fetchall()
+    skips = [r for r in recent if r["direction"] == "skip"]
+    share = len(skips) / len(recent) if recent else 0
+    return {"window": len(recent), "skips": len(skips), "share": round(share, 2),
+            "fit_skips": sum(1 for r in skips if r["pick_type"] == "fit"),
+            "warn": len(recent) >= LUKEWARM_MIN and share >= LUKEWARM_SHARE}
 
 
 def rows(cur):
@@ -56,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
             prof = con.execute("SELECT * FROM profile ORDER BY id DESC LIMIT 1").fetchone()
             runs = con.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 10").fetchall()
             return self.send(200, {
-                "calibration": news.calibration(con), "sources": news.source_stats(con),
+                "calibration": news.calibration(con), "sources": news.source_stats(con), "lukewarm": lukewarm(con),
                 "profile": dict(prof) if prof else None, "runs": [dict(r) for r in runs],
                 "totals": dict(con.execute(
                     "SELECT (SELECT count(*) FROM stories) stories, (SELECT count(*) FROM swipes WHERE direction != 'skip') swipes, "

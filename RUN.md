@@ -8,6 +8,11 @@ reason. Your job is to get better at predicting those swipes over time.
 Work in `/Users/jeffrok/code/ai-news`. Use `python3 news.py …` for every database read and write;
 never edit `data/news.db` directly.
 
+**Network:** `gather` downloads feeds with curl (the hosts are listed by `python3 news.py hosts`), and
+`add` / `images` fetch each picked story's page to find its share image. If a sandbox asks which
+hosts a command needs, give it those hosts. If downloads are blocked anyway, carry on: web search
+still works, and cards without images still work.
+
 ## Who the reader is (baseline, before any swipes)
 
 - An AI engineer who wants **AI news worth knowing**: big stories people will be talking about, and
@@ -97,7 +102,8 @@ dislikes; they are already left out of `recent_swipes`, the calibration and the 
       "headline": "…", "description": "…", "url": "https://…", "source": "TechCrunch AI",
       "also_covered_by": ["TLDR AI", "Hacker News (AI, 150+ pts)"], "candidate_ids": [12, 40, 77],
       "topic": "models", "pick_type": "fit", "confidence": 0.8, "rationale": "…",
-      "is_major_release": false, "published": "2026-12-10"
+      "is_major_release": false, "published": "2026-12-10",
+      "image": "optional: the page's share image URL if you saw it; otherwise add finds one"
     }
   ],
   "new_sources": [{"name": "…", "url": "https://…/feed", "category": "news|lab|newsletter|release|papers|community|genmedia|games", "why": "…"}],
@@ -108,6 +114,8 @@ dislikes; they are already left out of `recent_swipes`, the calibration and the 
 
 Order `stories` the way the reader should see them: a strong fit first, with long shots mixed in
 rather than at the end.
+
+    Then run `python3 news.py images` to retry any cards still missing an image.
 
 10. **Finish** with a short summary: how many cards were added (fit / long shot), the top headline,
     and any source problems. The reader opens http://127.0.0.1:8787 to swipe.
