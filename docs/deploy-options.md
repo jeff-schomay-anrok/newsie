@@ -53,6 +53,13 @@ agent rather than the page: each person sets up their own scheduled Claude run.
 
 ## Next spike (when ready)
 1. ~~Click buttons 1–3~~ done: 1 ✅, 2 ❌, 3 needs a connector.
-2. Create one real cloud scheduled task by hand whose prompt writes a card into my private space on
+2. ~~Create one real cloud scheduled task~~ done 2026-12-10: a one-time cloud task saved a card into my private space in the new "AI News (cloud)" artifact (WRITE OK, ~12 s).
+   Original plan: create one real cloud scheduled task by hand whose prompt writes a card into my private space on
    the test artifact. That confirms the write passes when the person themselves asked for it.
 3. If both pass, design A's page around the existing card UI, with embedded thumbnails.
+
+## Built: AI News (cloud), v1 (Jeff as first user)
+- Artifact: https://claude.ai/artifact/M23G19G3C8pcR6gt1HCFeJ (private). Source in `cloud/` (`index.html` reuses the local UI's CSS/markup; `app.js` swaps the API for private storage).
+- Data: one private collection `data/users/<id>` with `card-*`, `swipe-*`, `profile`, `run-*` docs.
+- The Setup tab shows the editor prompt (inline rules adapted from RUN.md, web search only) to paste into a cloud scheduled task.
+- v1 gaps: no thumbnails, no RSS feeds, no source curation. Local app untouched.
