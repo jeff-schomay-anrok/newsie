@@ -1,0 +1,192 @@
+[
+ {
+  "name": "Hacker News (AI, 150+ pts)",
+  "url": "https://hnrss.org/newest?q=AI+OR+LLM+OR+GPT+OR+Claude+OR+Gemini+OR+Anthropic+OR+OpenAI&points=150",
+  "category": "community",
+  "why": "what engineers are actually discussing"
+ },
+ {
+  "name": "Lobsters AI",
+  "url": "https://lobste.rs/t/ai.rss",
+  "category": "community"
+ },
+ {
+  "name": "r/LocalLLaMA (top/day)",
+  "url": "https://www.reddit.com/r/LocalLLaMA/top/.rss?t=day",
+  "category": "community"
+ },
+ {
+  "name": "r/MachineLearning (top/day)",
+  "url": "https://www.reddit.com/r/MachineLearning/top/.rss?t=day",
+  "category": "community"
+ },
+ {
+  "name": "TechCrunch AI",
+  "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+  "category": "news"
+ },
+ {
+  "name": "The Verge AI",
+  "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+  "category": "news"
+ },
+ {
+  "name": "Ars Technica AI",
+  "url": "https://arstechnica.com/ai/feed/",
+  "category": "news"
+ },
+ {
+  "name": "MIT Technology Review AI",
+  "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
+  "category": "news"
+ },
+ {
+  "name": "VentureBeat AI",
+  "url": "https://venturebeat.com/category/ai/feed/",
+  "category": "news"
+ },
+ {
+  "name": "OpenAI News",
+  "url": "https://openai.com/news/rss.xml",
+  "category": "lab"
+ },
+ {
+  "name": "Google DeepMind Blog",
+  "url": "https://deepmind.google/blog/rss.xml",
+  "category": "lab"
+ },
+ {
+  "name": "Google AI Blog",
+  "url": "https://blog.google/technology/ai/rss/",
+  "category": "lab"
+ },
+ {
+  "name": "Hugging Face Blog",
+  "url": "https://huggingface.co/blog/feed.xml",
+  "category": "lab"
+ },
+ {
+  "name": "Simon Willison",
+  "url": "https://simonwillison.net/atom/everything/",
+  "category": "newsletter",
+  "why": "practical AI-engineering signal"
+ },
+ {
+  "name": "Latent Space",
+  "url": "https://latent.space/feed",
+  "category": "newsletter"
+ },
+ {
+  "name": "AINews (smol.ai)",
+  "url": "https://news.smol.ai/rss.xml",
+  "category": "newsletter",
+  "why": "daily aggregator of Twitter/Reddit/Discord"
+ },
+ {
+  "name": "Import AI",
+  "url": "https://jack-clark.net/feed/",
+  "category": "newsletter"
+ },
+ {
+  "name": "Interconnects",
+  "url": "https://www.interconnects.ai/feed",
+  "category": "newsletter"
+ },
+ {
+  "name": "Ahead of AI",
+  "url": "https://magazine.sebastianraschka.com/feed",
+  "category": "newsletter"
+ },
+ {
+  "name": "Last Week in AI",
+  "url": "https://lastweekin.ai/feed",
+  "category": "newsletter"
+ },
+ {
+  "name": "TLDR AI",
+  "url": "https://tldr.tech/api/rss/ai",
+  "category": "newsletter"
+ },
+ {
+  "name": "Ben's Bites",
+  "url": "https://www.bensbites.com/feed",
+  "category": "newsletter"
+ },
+ {
+  "name": "The Rundown AI",
+  "url": "https://www.therundown.ai/feed",
+  "category": "newsletter"
+ },
+ {
+  "name": "HF Daily Papers",
+  "kind": "hf_papers",
+  "url": "https://huggingface.co/api/daily_papers",
+  "category": "papers"
+ },
+ {
+  "name": "GitHub: vLLM releases",
+  "url": "https://github.com/vllm-project/vllm/releases.atom",
+  "category": "release",
+  "why": "only surface major versions"
+ },
+ {
+  "name": "GitHub: transformers releases",
+  "url": "https://github.com/huggingface/transformers/releases.atom",
+  "category": "release"
+ },
+ {
+  "name": "GitHub: LangGraph releases",
+  "url": "https://github.com/langchain-ai/langgraph/releases.atom",
+  "category": "release"
+ },
+ {
+  "name": "GitHub: OpenAI Agents SDK releases",
+  "url": "https://github.com/openai/openai-agents-python/releases.atom",
+  "category": "release"
+ },
+ {
+  "name": "GitHub: Ollama releases",
+  "url": "https://github.com/ollama/ollama/releases.atom",
+  "category": "release"
+ },
+ {
+  "name": "GitHub: MCP spec releases",
+  "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom",
+  "category": "release"
+ },
+ {
+  "name": "GitHub: ComfyUI releases",
+  "url": "https://github.com/comfyanonymous/ComfyUI/releases.atom",
+  "category": "release"
+ },
+ {
+  "name": "r/aivideo (top/day)",
+  "url": "https://www.reddit.com/r/aivideo/top/.rss?t=day",
+  "category": "genmedia"
+ },
+ {
+  "name": "r/StableDiffusion (top/day)",
+  "url": "https://www.reddit.com/r/StableDiffusion/top/.rss?t=day",
+  "category": "genmedia"
+ },
+ {
+  "name": "Two Minute Papers (YouTube)",
+  "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCbfYPyITQ-7l4upoX8nvctg",
+  "category": "genmedia"
+ },
+ {
+  "name": "80.lv",
+  "url": "https://80.lv/feed",
+  "category": "games"
+ },
+ {
+  "name": "Game Developer",
+  "url": "https://www.gamedeveloper.com/rss.xml",
+  "category": "games"
+ },
+ {
+  "name": "Road to VR",
+  "url": "https://roadtovr.com/feed/",
+  "category": "genmedia"
+ }
+]

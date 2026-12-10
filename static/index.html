@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI News</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --card: #1d212a; --line: #2a2f3a; --text: #e8eaf0; --muted: #9aa1b2;
+    --right: #3ecf8e; --left: #f0616d; --fit: #3ecf8e; --long: #b38cff; --accent: #6ea8fe;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  a { color: inherit; }
+  header { display: flex; align-items: center; gap: 18px; padding: 14px 22px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .02em; }
+  nav { display: flex; gap: 4px; }
+  nav button { background: none; border: 0; color: var(--muted); padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  nav button.on { background: var(--panel); color: var(--text); }
+  .count { margin-left: auto; color: var(--muted); font-size: 13px; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 22px 120px; }
+  .view { display: none; } .view.on { display: block; }
+
+  /* deck */
+  #stack { position: relative; height: 470px; max-width: 560px; margin: 8px auto 0; }
+  .card { position: absolute; inset: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 26px 28px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    touch-action: none; user-select: none; transition: transform .25s ease, opacity .25s ease; overflow: hidden; }
+  .card.top { cursor: grab; } .card.dragging { transition: none; cursor: grabbing; }
+  .card:not(.top) { pointer-events: none; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.fit { color: var(--fit); border-color: color-mix(in srgb, var(--fit) 45%, transparent); background: color-mix(in srgb, var(--fit) 10%, transparent); }
+  .pill.long { color: var(--long); border-color: color-mix(in srgb, var(--long) 45%, transparent); background: color-mix(in srgb, var(--long) 10%, transparent); }
+  .pill.major { color: #ffd166; border-color: #ffd16666; }
+  .card h2 { font-size: 22px; line-height: 1.25; margin: 4px 0 0; }
+  .card h2 a { text-decoration: none; } .card h2 a:hover { text-decoration: underline; }
+  .desc { color: #cfd3dc; font-size: 15.5px; }
+  .why { color: var(--muted); font-size: 13px; border-left: 2px solid var(--line); padding-left: 10px; }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: end; gap: 12px; color: var(--muted); font-size: 12.5px; }
+  .open { color: var(--accent); text-decoration: none; white-space: nowrap; font-size: 14px; }
+  .stamp { position: absolute; top: 22px; padding: 4px 12px; border: 3px solid; border-radius: 8px; font-weight: 800;
+    letter-spacing: .08em; opacity: 0; transform: rotate(-12deg); font-size: 18px; }
+  .stamp.yes { left: 22px; color: var(--right); } .stamp.no { right: 22px; color: var(--left); transform: rotate(12deg); }
+  .controls { display: flex; justify-content: center; gap: 18px; margin-top: 22px; }
+  .controls button { width: 58px; height: 58px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel);
+    color: var(--text); font-size: 22px; cursor: pointer; }
+  .controls .no { color: var(--left); } .controls .yes { color: var(--right); } .controls .undo { width: 44px; height: 44px; margin-top: 7px; font-size: 17px; color: var(--muted); }
+  .hint { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+  .empty { text-align: center; color: var(--muted); padding-top: 140px; }
+
+  #reasonbar { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 140%); transition: transform .2s ease;
+    width: min(640px, calc(100% - 28px)); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  #reasonbar.on { transform: translate(-50%, 0); }
+  #reasonbar .lbl { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #reasonbar .lbl b { color: var(--text); font-weight: 600; }
+  #reasonbar .row { display: flex; gap: 8px; }
+  #reasonbar input { flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+  .chip:hover { color: var(--text); }
+  .btn { background: var(--accent); color: #0b1020; border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.ghost { background: none; color: var(--muted); border: 1px solid var(--line); font-weight: 400; }
+
+  /* history + insights */
+  .item { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .dir { font-size: 16px; } .dir.right { color: var(--right); } .dir.left { color: var(--left); }
+  .item .t { font-weight: 600; text-decoration: none; } .item .t:hover { text-decoration: underline; }
+  .meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .item input { width: 100%; margin-top: 6px; background: transparent; border: 1px dashed var(--line); color: var(--text); border-radius: 6px; padding: 5px 8px; font: inherit; font-size: 13.5px; }
+  .item .flip { font-size: 12px; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 28px 0 10px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .tile .v { font-size: 26px; font-weight: 700; } .tile .k { color: var(--muted); font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; } td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .err { color: var(--left); font-size: 11.5px; }
+  textarea { width: 100%; min-height: 180px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 14px/1.5 ui-monospace, Menlo, monospace; }
+  .sub { color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI News</h1>
+  <nav>
+    <button data-v="deck" class="on">Deck</button>
+    <button data-v="history">History</button>
+    <button data-v="insights">Insights</button>
+  </nav>
+  <div class="count" id="count"></div>
+</header>
+<main>
+  <section class="view on" id="deck">
+    <div id="stack"></div>
+    <div class="controls" id="controls">
+      <button class="no" title="Not interesting (←)" onclick="swipe('left')">✕</button>
+      <button class="undo" title="Undo (U)" onclick="undo()">↶</button>
+      <button class="yes" title="Interesting (→)" onclick="swipe('right')">♥</button>
+    </div>
+    <div class="hint">Drag or use ← / → &nbsp;·&nbsp; after a swipe, type a reason + Enter (or just keep pressing arrows) &nbsp;·&nbsp; Esc then U to undo &nbsp;·&nbsp; O opens the link</div>
+  </section>
+  <section class="view" id="history"></section>
+  <section class="view" id="insights"></section>
+</main>
+
+<div id="reasonbar">
+  <div class="lbl" id="rlabel"></div>
+  <div class="row">
+    <input id="rinput" placeholder="Why? (optional, helps tune future picks)" autocomplete="off">
+    <button class="btn" onclick="saveReason()">Save</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+
+<script>
+const CHIPS = {
+  right: ["big story", "useful for my work", "gen media / games", "new to me", "fun read"],
+  left: ["too minor", "not my area", "already knew", "hype / marketing", "duplicate", "too academic"],
+};
+let deck = [], last = [], pendingReason = null;
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = (path, body) => fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {}).then(r => r.json());
+const day = s => s ? new Date(s.length === 10 ? s + "T12:00:00" : s).toLocaleDateString(undefined, {month: "short", day: "numeric"}) : "";
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "#";
+
+function badge(s) {
+  const pct = s.confidence != null ? ` · ${Math.round(s.confidence * 100)}%` : "";
+  return s.pick_type === "long_shot"
+    ? `<span class="pill long" title="Exploration pick: outside your known taste">Long shot${pct}</span>`
+    : `<span class="pill fit" title="Predicted good fit">Good fit${pct}</span>`;
+}
+
+function cardHTML(s) {
+  const also = (s.also_covered_by || []).length ? ` · also in ${esc(s.also_covered_by.join(", "))}` : "";
+  return `
+    <div class="stamp yes">INTERESTING</div><div class="stamp no">NOPE</div>
+    <div class="badges">${badge(s)}<span class="pill">${esc(s.topic)}</span>${s.is_major_release ? '<span class="pill major">★ major release</span>' : ""}</div>
+    <h2><a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.headline)}</a></h2>
+    <div class="desc">${esc(s.description)}</div>
+    ${s.rationale ? `<div class="why">Why it's here: ${esc(s.rationale)}</div>` : ""}
+    <div class="foot"><span>${esc(s.source)}${s.published ? " · " + day(s.published) : ""}${also}</span>
+      <a class="open" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">Open ↗</a></div>`;
+}
+
+function render() {
+  const stack = $("#stack");
+  stack.innerHTML = "";
+  $("#count").textContent = deck.length ? `${deck.length} to review` : "";
+  $("#controls").style.visibility = deck.length ? "visible" : "hidden";
+  if (!deck.length) {
+    stack.innerHTML = `<div class="empty">All caught up.<br><span class="sub">New picks arrive with the next daily run.</span></div>`;
+    return;
+  }
+  deck.slice(0, 3).reverse().forEach((s, i, arr) => {
+    const depth = arr.length - 1 - i;
+    const el = document.createElement("div");
+    el.className = "card" + (depth === 0 ? " top" : "");
+    el.style.transform = `translateY(${depth * 10}px) scale(${1 - depth * 0.035})`;
+    el.style.opacity = depth === 2 ? .5 : 1;
+    el.innerHTML = cardHTML(s);
+    if (depth === 0) drag(el);
+    stack.appendChild(el);
+  });
+}
+
+function drag(el) {
+  let x0 = null, dx = 0;
+  el.addEventListener("pointerdown", e => {
+    if (e.target.closest("a")) return;
+    x0 = e.clientX; el.setPointerCapture(e.pointerId); el.classList.add("dragging");
+  });
+  el.addEventListener("pointermove", e => {
+    if (x0 === null) return;
+    dx = e.clientX - x0;
+    el.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    $(".stamp.yes", el).style.opacity = Math.max(0, dx / 120);
+    $(".stamp.no", el).style.opacity = Math.max(0, -dx / 120);
+  });
+  const end = () => {
+    if (x0 === null) return;
+    x0 = null; el.classList.remove("dragging");
+    if (Math.abs(dx) > 110) swipe(dx > 0 ? "right" : "left");
+    else { el.style.transform = ""; el.querySelectorAll(".stamp").forEach(s => s.style.opacity = 0); }
+    dx = 0;
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+}
+
+async function swipe(direction) {
+  if (!deck.length) return;
+  if (pendingReason) await saveReason(true);
+  const s = deck[0];
+  const el = $(".card.top");
+  if (el) {
+    el.style.transform = `translateX(${direction === "right" ? 700 : -700}px) rotate(${direction === "right" ? 25 : -25}deg)`;
+    el.style.opacity = 0;
+  }
+  await api("/api/swipe", {story_id: s.id, direction});
+  last.push({story: s, direction});
+  deck.shift();
+  setTimeout(render, 180);
+  askReason(s, direction);
+}
+
+function askReason(s, direction) {
+  pendingReason = {id: s.id};
+  $("#rlabel").innerHTML = `${direction === "right" ? "♥ Interesting" : "✕ Not interesting"}: <b>${esc(s.headline)}</b>`;
+  $("#rinput").value = "";
+  $("#chips").innerHTML = CHIPS[direction].map(c => `<button class="chip">${esc(c)}</button>`).join("");
+  $("#chips").querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    const i = $("#rinput"); i.value = i.value ? i.value + "; " + b.textContent : b.textContent; i.focus();
+  });
+  $("#reasonbar").classList.add("on");
+  $("#rinput").focus({preventScroll: true});
+}
+
+async function saveReason(silent) {
+  if (!pendingReason) return;
+  const reason = $("#rinput").value.trim();
+  const id = pendingReason.id;
+  pendingReason = null;
+  $("#reasonbar").classList.remove("on");
+  $("#rinput").blur();
+  if (reason) await api("/api/reason", {story_id: id, reason});
+}
+
+async function undo() {
+  const l = last.pop();
+  if (!l) return;
+  pendingReason = null; $("#reasonbar").classList.remove("on");
+  await api("/api/undo", {story_id: l.story.id});
+  deck.unshift(l.story);
+  render();
+}
+
+document.addEventListener("keydown", e => {
+  if (e.target.id === "rinput") {
+    // With an empty reason box, arrows keep swiping so the keyboard flow stays fast.
+    if (!e.target.value && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      e.preventDefault(); swipe(e.key === "ArrowRight" ? "right" : "left"); return;
+    }
+    if (e.key === "Enter") saveReason();
+    if (e.key === "Escape") { $("#rinput").value = ""; saveReason(); }
+    return;
+  }
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (!$("#deck").classList.contains("on")) return;
+  if (e.key === "ArrowRight") swipe("right");
+  else if (e.key === "ArrowLeft") swipe("left");
+  else if (e.key.toLowerCase() === "u") undo();
+  else if (e.key.toLowerCase() === "o" && deck[0]) window.open(safeUrl(deck[0].url), "_blank", "noopener");
+});
+
+async function loadHistory() {
+  const items = await api("/api/history");
+  const el = $("#history");
+  if (!items.length) { el.innerHTML = `<div class="empty">No swipes yet.</div>`; return; }
+  el.innerHTML = items.map(s => `
+    <div class="item" data-id="${s.id}">
+      <div class="dir ${s.direction}">${s.direction === "right" ? "♥" : "✕"}</div>
+      <div>
+        <a class="t" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.headline)}</a>
+        <div class="meta">${badge(s)}<span>${esc(s.topic)}</span><span>${esc(s.source)}</span><span>${day(s.swiped_at)}</span></div>
+        <input value="${esc(s.reason || "")}" placeholder="add a reason…">
+      </div>
+      <button class="btn ghost flip">flip</button>
+    </div>`).join("");
+  el.querySelectorAll(".item").forEach(row => {
+    const id = +row.dataset.id;
+    const inp = $("input", row);
+    inp.addEventListener("change", () => api("/api/reason", {story_id: id, reason: inp.value}));
+    $(".flip", row).onclick = async () => {
+      const dir = $(".dir", row).classList.contains("right") ? "left" : "right";
+      await api("/api/swipe", {story_id: id, direction: dir});
+      loadHistory();
+    };
+  });
+}
+
+async function loadInsights() {
+  const d = await api("/api/stats");
+  const c = d.calibration || {};
+  const rate = x => x && x.hit_rate != null ? Math.round(x.hit_rate * 100) + "%" : "–";
+  const t = d.totals;
+  const cal = ["fit", "long_shot"].map(k => {
+    const x = c[k] || {};
+    return `<tr><td>${k === "fit" ? "Good fit" : "Long shot"}</td><td class="n">${x.swiped || 0}</td><td class="n">${x.rights || 0}</td>
+      <td class="n">${rate(x)}</td><td class="n">${x.avg_predicted != null ? Math.round(x.avg_predicted * 100) + "%" : "–"}</td></tr>`;
+  }).join("");
+  const buckets = (c.by_confidence || []).map(b => `<tr><td>${b.range}</td><td class="n">${b.swiped}</td><td class="n">${Math.round(b.hit_rate * 100)}%</td></tr>`).join("");
+  const srcs = d.sources.map(s => `<tr><td>${esc(s.name)}${s.last_error ? `<div class="err">${esc(s.last_error.slice(0, 90))}</div>` : ""}</td>
+    <td>${esc(s.category)}</td><td>${esc(s.status)}</td><td class="n">${s.candidates}</td><td class="n">${s.used}</td>
+    <td class="n">${s.sole_source}</td><td class="n">${s.rights}/${s.rights + s.lefts}</td></tr>`).join("");
+  const runs = d.runs.map(r => `<tr><td>#${r.id}</td><td>${day(r.started_at)}</td><td class="n">${r.n_candidates}</td><td class="n">${r.n_added}</td><td>${esc(r.notes || (r.finished_at ? "" : "unfinished"))}</td></tr>`).join("");
+  $("#insights").innerHTML = `
+    <div class="tiles">
+      <div class="tile"><div class="v">${t.stories}</div><div class="k">stories found</div></div>
+      <div class="tile"><div class="v">${t.swipes}</div><div class="k">swiped</div></div>
+      <div class="tile"><div class="v">${t.swipes ? Math.round(100 * t.rights / t.swipes) + "%" : "–"}</div><div class="k">swiped right</div></div>
+      <div class="tile"><div class="v">${rate(c.fit)} / ${rate(c.long_shot)}</div><div class="k">hit rate: good fit / long shot</div></div>
+    </div>
+    <h3>How well picks are predicted</h3>
+    <table><tr><th>Pick type</th><th class="n">Swiped</th><th class="n">Right</th><th class="n">Hit rate</th><th class="n">Predicted</th></tr>${cal}</table>
+    ${buckets ? `<table style="margin-top:12px"><tr><th>Confidence</th><th class="n">Swiped</th><th class="n">Hit rate</th></tr>${buckets}</table>` : ""}
+    <h3>Taste profile <span class="sub">(${d.profile ? "by " + esc(d.profile.author) + ", " + day(d.profile.created_at) : "none yet"})</span></h3>
+    <textarea id="prof">${esc(d.profile ? d.profile.text : "")}</textarea>
+    <div style="margin-top:8px"><button class="btn" id="saveprof">Save my edits</button> <span class="sub">The daily run reads this first; your edits win.</span></div>
+    <h3>Sources</h3>
+    <div class="sub" style="margin-bottom:6px">used = fed a picked story · unique = only source for a picked story (low unique = redundant newsletter)</div>
+    <table><tr><th>Source</th><th>Kind</th><th>Status</th><th class="n">Seen</th><th class="n">Used</th><th class="n">Unique</th><th class="n">♥ / swiped</th></tr>${srcs}</table>
+    <h3>Recent runs</h3>
+    <table><tr><th>Run</th><th>Date</th><th class="n">Candidates</th><th class="n">Added</th><th>Notes</th></tr>${runs}</table>`;
+  $("#saveprof").onclick = async () => { await api("/api/profile", {text: $("#prof").value}); loadInsights(); };
+}
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === b.dataset.v));
+  if (b.dataset.v === "history") loadHistory();
+  if (b.dataset.v === "insights") loadInsights();
+  if (b.dataset.v === "deck") init();
+});
+
+async function init() { deck = await api("/api/deck"); render(); }
+init();
+</script>
+</body>
+</html>
