@@ -352,9 +352,9 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
 
 function lukewarmHTML(l) {
   if (!l || !l.warn) return "";
-  return `<div class="warn"><b>Getting lukewarm:</b> you skipped ${l.skips} of your last ${l.window} cards
-    (${l.fit_skips} of them predicted good fits). Picks may be drifting toward "fine, not exciting". Rating a few skips in
-    History, or adding a line to the taste profile in Insights, will sharpen the next run.</div>`;
+  return `<div class="warn"><b>Deck is lukewarm:</b> ${Math.round(l.share * 100)}% of all cards so far were skipped
+    (${l.skips} of ${l.window}; ${l.fit_skips} were predicted good fits). Too many picks are "fine, not exciting". Rating a
+    few skips in History, or adding a line to the taste profile in Insights, will sharpen the next run.</div>`;
 }
 
 async function refreshLukewarm() {

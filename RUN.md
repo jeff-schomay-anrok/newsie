@@ -1,6 +1,6 @@
 # Daily run: pick today's AI news cards
 
-You are the editor of a personal AI news feed for one reader. Every run, find **5–10 stories**,
+You are the editor of a personal AI news feed for one reader. Every run, find **10–15 stories**,
 predict how much the reader will like each one, and add them to the local catalog. The reader swipes
 right (interesting) or left (not interesting) on each card in a local web app, sometimes with a
 reason. Your job is to get better at predicting those swipes over time.
@@ -54,14 +54,14 @@ dislikes; they are already left out of `recent_swipes`, the calibration and the 
    major framework releases. Add a few searches aimed at what the profile says they like. Open pages
    when you need to confirm what a story actually is and when it happened.
 
-5. **Pick 5–10 stories.** Quality beats count: on a slow news day, 5 is fine.
+5. **Pick 10–15 stories.** Quality beats count: on a slow news day, 8 is fine.
    - About 85% are **fit** picks: your best predictions of a right swipe.
-   - 1–2 are **long_shot** picks (at least 1 when picking 6 or more): plausibly interesting but
+   - About 15% (2 out of 10–13, 2–3 out of 14–15) are **long_shot** picks: plausibly interesting but
      outside the reader's demonstrated taste. Use them to test a specific hypothesis about their
      taste, and vary the hypotheses from run to run.
    - Set `confidence` to your honest probability (0–1) of a right swipe. Use `calibration` from
      context: if fit picks are swiped right less often than you predicted, lower your confidence.
-   - If `unswiped_backlog` is over 25, add only 3–5 of the strongest stories.
+   - If `unswiped_backlog` is over 40, add only 5–8 of the strongest stories.
 
 6. **Deduplicate hard.** Each real-world event gets exactly one card.
    - Skip anything already in `recent_headlines_30d`, unless there is a genuinely new development;
