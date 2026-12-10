@@ -12,8 +12,9 @@ prefs**, with the picks made by Claude running as that person. No shared stories
 | A cloud session **writes** my private artifact data | ⚠️ blocked by the cloud session's automatic permission check ("destructive or unwanted action"). The instruction came from another session; a scheduled task the person sets up themselves may pass, or may need an allow rule. **Unverified.** |
 | Cloud session has WebSearch / WebFetch | ✅ WebSearch works |
 | Cloud session can curl RSS feeds | ❌ default cloud network blocks feed hosts (hnrss.org → 403). Each person would have to widen their environment's network, or the run relies on web search only |
-| Page can ask Claude (`sample`) with live web search | ❓ pending: test page button 2 |
-| Page can create a scheduled cloud task in the viewer's account (`mcp` → Claude Code Remote `create_trigger`) | ❓ pending: test page button 3 (lists triggers; docs say pages get create/update/list/fire_trigger) |
+| Page writes/reads the viewer's private data (`db` + `user`) | ✅ works (button 1, clicked by Jeff) |
+| Page can ask Claude (`sample`) with live web search | ❌ failed (button 2). Option B is out |
+| Page can create a scheduled cloud task in the viewer's account (`mcp` → Claude Code Remote `create_trigger`) | ⚠️ button 3 asked for a connector Jeff couldn't find to connect. Not usable as-is; fallback is the person creating the task themselves (claude.ai/code scheduled tasks or `/schedule`) from a prompt the page shows them to copy |
 | Remote images in an artifact | ❌ artifacts only show data:/blob: images. Thumbnails would have to be embedded or uploaded as assets |
 
 Test page (private, throwaway): https://claude.ai/artifact/NfRo52X5391w1kWsGduq7L
@@ -51,7 +52,7 @@ agent rather than the page: each person sets up their own scheduled Claude run.
   pushes cards back. Gives phone access but doesn't help other people.
 
 ## Next spike (when ready)
-1. Click buttons 1–3 on the test page; record results here.
+1. ~~Click buttons 1–3~~ done: 1 ✅, 2 ❌, 3 needs a connector.
 2. Create one real cloud scheduled task by hand whose prompt writes a card into my private space on
    the test artifact. That confirms the write passes when the person themselves asked for it.
 3. If both pass, design A's page around the existing card UI, with embedded thumbnails.
