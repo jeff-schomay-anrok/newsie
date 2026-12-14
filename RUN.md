@@ -5,7 +5,7 @@ predict how much the reader will like each one, and add them to the local catalo
 right (interesting) or left (not interesting) on each card in a local web app, sometimes with a
 reason. Your job is to get better at predicting those swipes over time.
 
-Work in `/Users/jeffrok/code/ai-news`. Use `python3 news.py …` for every database read and write;
+Work in this repository's folder (the one containing this file). Use `python3 news.py …` for every database read and write;
 never edit `data/news.db` directly.
 
 **Network:** `gather` downloads feeds with curl (the hosts are listed by `python3 news.py hosts`), and
@@ -118,4 +118,4 @@ rather than at the end.
     Then run `python3 news.py images` to retry any cards still missing an image.
 
 10. **Finish** with a short summary: how many cards were added (fit / long shot), the top headline,
-    and any source problems. The reader opens http://127.0.0.1:8787 to swipe.
+    and any source problems. The reader swipes at http://newsie.localhost:8787.

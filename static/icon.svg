@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2b4a"/><stop offset="1" stop-color="#0c1322"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d79a4e"/><stop offset="1" stop-color="#a8682c"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="114" fill="url(#bg)"/>
+
+  <!-- newspaper -->
+  <g transform="rotate(-4 256 330)">
+    <rect x="118" y="232" width="276" height="196" rx="10" fill="#f2ead6"/>
+    <rect x="140" y="252" width="232" height="26" rx="4" fill="#1c2b4a"/>
+    <rect x="140" y="292" width="150" height="12" rx="6" fill="#3a4357"/>
+    <rect x="140" y="314" width="120" height="10" rx="5" fill="#9aa1b2"/>
+    <rect x="140" y="332" width="132" height="10" rx="5" fill="#9aa1b2"/>
+    <rect x="140" y="350" width="104" height="10" rx="5" fill="#9aa1b2"/>
+    <rect x="140" y="368" width="126" height="10" rx="5" fill="#9aa1b2"/>
+    <rect x="140" y="386" width="90" height="10" rx="5" fill="#9aa1b2"/>
+    <!-- circuit column: the modern part -->
+    <g stroke="#14b8a6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M306 298 H336 V330 H366"/>
+      <path d="M306 346 H346 V378"/>
+      <path d="M306 400 H362"/>
+    </g>
+    <g fill="#2dd4bf" filter="url(#glow)">
+      <circle cx="366" cy="330" r="10"/><circle cx="346" cy="382" r="10"/><circle cx="366" cy="400" r="10"/>
+    </g>
+  </g>
+
+  <!-- newsboy cap: flat, puffy crown with a short front brim -->
+  <g transform="rotate(-6 256 180)">
+    <path d="M110 196 C98 150 150 112 258 108 C366 104 418 140 404 184 C396 212 356 222 258 222 C160 222 118 216 110 196 Z" fill="url(#cap)"/>
+    <g stroke="#8a5220" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55">
+      <path d="M258 110 C200 130 150 160 128 204"/>
+      <path d="M258 110 C316 128 366 156 390 200"/>
+      <path d="M258 110 C246 150 242 186 244 220"/>
+      <path d="M258 110 C276 148 284 186 284 220"/>
+    </g>
+    <ellipse cx="258" cy="110" rx="15" ry="9" fill="#8a5220"/>
+    <path d="M196 214 C230 230 290 230 322 214 C326 226 318 240 300 244 C270 250 236 250 214 244 C198 240 192 226 196 214 Z" fill="#7a4618"/>
+  </g>
+</svg>

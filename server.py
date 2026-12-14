@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Local swipe UI server. Usage: python3 server.py [port]  (default 8787, binds 127.0.0.1 only)."""
+"""Newsie UI server. Usage: python3 server.py [port]  (default 8787, binds 127.0.0.1 only).
+Open it at http://newsie.localhost:8787 (*.localhost always resolves to this Mac)."""
 import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -56,6 +57,10 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path in ("/", "/index.html"):
             return self.send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if path in ("/icon.png", "/apple-touch-icon.png", "/favicon.png"):
+            return self.send(200, (STATIC / "icon.png").read_bytes(), "image/png")
+        if path in ("/icon.svg", "/favicon.svg"):
+            return self.send(200, (STATIC / "icon.svg").read_bytes(), "image/svg+xml")
         if path == "/api/deck":
             return self.send(200, rows(con.execute(
                 "SELECT %s FROM stories s WHERE s.id NOT IN (SELECT story_id FROM swipes) "
@@ -112,5 +117,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
     news.db()
-    print("AI news on http://127.0.0.1:%d" % port, flush=True)
+    print("Newsie on http://newsie.localhost:%d" % port, flush=True)
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
