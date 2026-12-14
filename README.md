@@ -47,6 +47,8 @@ since scheduled tasks run there).
    sh macos/install.sh
    ```
 3. **Open it as an app:** go to http://newsie.localhost:8787 in Safari, then File → Add to Dock.
+   Click **Enable badge & alerts** in the header once: the Dock icon then shows how many cards are
+   waiting, and you get a notification when a daily run adds new ones (while the app is open).
 4. **Schedule the daily run:** create a Claude Code scheduled task with the prompt in
    [scheduled-task.md](scheduled-task.md). Use "Run now" once to fill the first deck.
 

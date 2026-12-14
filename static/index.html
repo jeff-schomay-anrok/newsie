@@ -106,6 +106,7 @@
     <button data-v="history">History</button>
     <button data-v="insights">Insights</button>
   </nav>
+  <button id="notify" class="btn ghost" style="display:none;margin-left:auto;padding:4px 10px;font-size:12.5px" title="Show the unswiped count on the Dock icon and notify when new stories arrive">Enable badge &amp; alerts</button>
   <div class="count" id="count"></div>
 </header>
 <main>
@@ -171,6 +172,7 @@ function render() {
   const stack = $("#stack");
   stack.innerHTML = "";
   $("#count").textContent = deck.length ? `${deck.length} to review` : "";
+  setBadge(deck.length);
   $("#controls").style.visibility = deck.length ? "visible" : "hidden";
   if (!deck.length) {
     stack.innerHTML = `<div class="empty">All caught up.<br><span class="sub">New picks arrive with the next daily run.</span></div>`;
@@ -366,7 +368,55 @@ async function refreshLukewarm() {
 }
 
 async function init() { deck = await api("/api/deck"); render(); refreshLukewarm(); }
-init();
+
+// ---------- Dock badge + new-story alerts (Safari web app) ----------
+// The badge shows the unswiped count; a notification fires when a daily run adds cards.
+// Both need notification permission, asked once from the header button.
+const SEEN_KEY = "newsie.lastSeenId";
+const canNotify = "Notification" in window;
+const maxId = cards => cards.reduce((m, c) => Math.max(m, c.id), 0);
+
+function setBadge(n) {
+  if (!("setAppBadge" in navigator)) return;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+}
+
+function showNotifyButton() {
+  const b = $("#notify");
+  b.style.display = canNotify && Notification.permission === "default" ? "" : "none";
+  if (b.style.display !== "none") $("#count").style.marginLeft = "10px";
+}
+$("#notify").onclick = async () => {
+  await Notification.requestPermission();
+  showNotifyButton();
+  setBadge(deck.length);
+};
+
+async function checkForNew() {
+  let fresh;
+  try { fresh = await api("/api/deck"); } catch { return; }
+  const seen = +(localStorage.getItem(SEEN_KEY) || 0);
+  const added = fresh.filter(c => c.id > seen && !deck.some(d => d.id === c.id));
+  localStorage.setItem(SEEN_KEY, Math.max(seen, maxId(fresh)));
+  if (!added.length) { setBadge(deck.length); return; }
+  const wasEmpty = !deck.length;
+  deck.push(...added);
+  if (wasEmpty) render(); else { $("#count").textContent = `${deck.length} to review`; setBadge(deck.length); }
+  if (seen && canNotify && Notification.permission === "granted") {
+    const top = added[0];
+    const n = new Notification(`Newsie: ${added.length} new ${added.length === 1 ? "story" : "stories"}`,
+      {body: top ? top.headline : "", icon: "/icon.png", tag: "newsie-new"});
+    n.onclick = () => { window.focus(); n.close(); };
+  }
+}
+
+(async () => {
+  await init();
+  if (!localStorage.getItem(SEEN_KEY)) localStorage.setItem(SEEN_KEY, maxId(deck));
+  showNotifyButton();
+  setInterval(checkForNew, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForNew(); });
+})();
 </script>
 </body>
 </html>
